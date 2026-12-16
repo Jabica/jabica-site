@@ -28,6 +28,7 @@ export function PinnedScrollSequence({
   const stageRef = useRef<HTMLDivElement>(null);
   const darkBackdropRef = useRef<HTMLDivElement>(null);
   const meteorLayerRef = useRef<HTMLDivElement>(null);
+  const revealStrength = useRef(1);
   const washStampsRef = useRef<MeteorStamp[]>([]);
   const heroInfoCardWrapRef = useRef<HTMLDivElement>(null);
   const heroInfoCardRef = useRef<HTMLDivElement>(null);
@@ -203,7 +204,7 @@ export function PinnedScrollSequence({
             start: "top top",
             end: "bottom bottom",
             pin: stage,
-            scrub: 1,
+            scrub: 1.05,
             anticipatePin: 1,
             invalidateOnRefresh: true,
           },
@@ -240,6 +241,10 @@ export function PinnedScrollSequence({
           { opacity: 0, y: 24, x: 16, ease: "power1.out", duration: 18 },
           0
         );
+
+        // Close the ski window as the portrait becomes a signed print.
+        tl.fromTo(revealStrength, { current: 1 },
+          { current: 0, ease: "sine.inOut", duration: 21 }, 2);
 
         // The same animated contour field changes tone as the stage darkens.
         tl.fromTo(
@@ -279,7 +284,7 @@ export function PinnedScrollSequence({
           0
         );
 
-        // Phase 1: Frame scales down and glides into wide landscape card (0% -> 45%)
+        // Phase 1: Hold the full portrait while the corner details begin fading (0% -> 7%).
         tl.fromTo(
           frameContainer,
           {
@@ -290,10 +295,28 @@ export function PinnedScrollSequence({
             scale: 1.0,
             y: 0,
             ease: "power1.inOut",
-            duration: 45,
+            duration: 38,
           },
-          0
+          7
         );
+
+        // Keep the scroll rotation on the frame, independent of pointer tilt.
+        tl.set(frameContainer, { transformPerspective: 1450 }, 0)
+          .to(frameContainer, {
+            rotationY: -16, rotationX: 7, rotationZ: -2,
+            duration: 32, ease: "sine.inOut",
+          }, 5)
+          .to(frameContainer, {
+            rotationY: 4, rotationX: -2, rotationZ: 0.6,
+            duration: 30, ease: "sine.inOut",
+          }, 37)
+          .to(frameContainer, {
+            rotationY: 0, rotationX: 0, rotationZ: 0,
+            duration: 21, ease: "sine.inOut",
+          }, 67)
+          .fromTo(card.querySelector("[data-reflection]"),
+            { xPercent: -110, opacity: 1 },
+            { xPercent: 110, ease: "sine.inOut", duration: 38 }, 22);
 
         // Card backdrop (dark navy + faint ice contours) fades in (10% -> 45%)
         tl.fromTo(
@@ -334,7 +357,7 @@ export function PinnedScrollSequence({
           47
         );
 
-        // Photo desaturates with the signature draw (35% -> 80%)
+        // Photo desaturates as the card settles (45% -> 83%)
         // Grayscale 0->1 with slight contrast 1->1.1; face stays clearly visible
         tl.fromTo(
           photo,
@@ -342,9 +365,9 @@ export function PinnedScrollSequence({
           {
             filter: "grayscale(100%) contrast(110%)",
             ease: "power1.inOut",
-            duration: 45,
+            duration: 38,
           },
-          35
+          45
         );
 
         // "GJ" logo and caption rise in early (10% -> 35%)
@@ -359,11 +382,13 @@ export function PinnedScrollSequence({
           10
         );
 
+        // Give the framed portrait a distinct beat before signing.
+        const signatureStart = 56;
         // Hide the signature until it starts drawing: round line caps otherwise leave a stray dot
         gsap.set(signatureSvg, { autoAlpha: 0 });
-        tl.fromTo(signatureSvg, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1, ease: "none" }, 35);
+        tl.fromTo(signatureSvg, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1, ease: "none" }, signatureStart);
 
-        // Neon signature draws itself via stroke-dashoffset (35% -> 80%)
+        // Neon signature draws itself via stroke-dashoffset (56% -> 90%)
         paths.forEach((path, idx) => {
           const length = Math.max(path.getTotalLength(), 120);
           tl.fromTo(
@@ -372,13 +397,13 @@ export function PinnedScrollSequence({
             {
               strokeDashoffset: 0,
               ease: "power1.inOut",
-              duration: 30,
+              duration: 22,
             },
-            35 + idx * 15
+            signatureStart + idx * 12
           );
         });
 
-        // Red neon glow intensifies as signature completes (72% -> 88%)
+        // Red neon glow intensifies as signature completes (80% -> 94%)
         tl.fromTo(
           signatureSvg,
           {
@@ -389,20 +414,20 @@ export function PinnedScrollSequence({
             filter:
               "drop-shadow(0 0 5px rgba(255, 42, 75, 0.7)) drop-shadow(0 0 12px rgba(192, 1, 27, 0.45))",
             ease: "power1.out",
-            duration: 16,
+            duration: 14,
           },
-          72
+          80
         );
 
-        // Scroll hint fades in before the final signature hold (72% -> 88%)
+        // Scroll hint fades in before the final signature hold (80% -> 94%)
         tl.to(
           scrollHint,
           {
             opacity: 1,
             ease: "power1.out",
-            duration: 16,
+            duration: 14,
           },
-          72
+          80
         );
       });
     }, container);
@@ -410,6 +435,7 @@ export function PinnedScrollSequence({
     // Subtle parallax tilt: card, hero copy, and marquee text follow mouse with easing
     // Disabled under prefers-reduced-motion and on pointer: coarse
     let tiltRafId = 0;
+    let visibility: IntersectionObserver | undefined;
     let onPointerMove: ((e: PointerEvent) => void) | null = null;
     let onPointerLeave: (() => void) | null = null;
 
@@ -479,10 +505,19 @@ export function PinnedScrollSequence({
 
       window.addEventListener("pointermove", onPointerMove);
       window.addEventListener("pointerleave", onPointerLeave);
-      tiltRafId = requestAnimationFrame(updateTilt);
+      visibility = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting && !tiltRafId) {
+          tiltRafId = requestAnimationFrame(updateTilt);
+        } else if (!entry.isIntersecting) {
+          cancelAnimationFrame(tiltRafId);
+          tiltRafId = 0;
+        }
+      });
+      visibility.observe(stage);
     }
 
     return () => {
+      visibility?.disconnect();
       ctx.revert();
       if (onPointerMove) window.removeEventListener("pointermove", onPointerMove);
       if (onPointerLeave) window.removeEventListener("pointerleave", onPointerLeave);
@@ -496,7 +531,7 @@ export function PinnedScrollSequence({
       className={styles.sequenceSection}
       aria-label="Gabriel Jabour — Everyday in Motion portrait sequence"
     >
-      <div ref={stageRef} className={styles.stage} data-reveal-hero>
+      <div ref={stageRef} className={styles.stage} data-reveal-hero data-entered={introDone}>
         <div ref={darkBackdropRef} className={styles.stageDarkBackdrop} data-nav-dark aria-hidden="true" />
 
         <div className={styles.backgroundLayer}>{children}</div>
@@ -608,8 +643,9 @@ export function PinnedScrollSequence({
 
               {/* Centered portrait: head + shoulders, contain-style, bottom-anchored, never cropped to face */}
               <div ref={photoRef} className={styles.photoInner}>
-                <PortraitReveal locked={locked} washRef={washStampsRef} onReadyChange={onPortraitReadyChange} />
+                <PortraitReveal locked={locked} revealStrength={revealStrength} washRef={washStampsRef} onReadyChange={onPortraitReadyChange} />
               </div>
+              <div className={styles.reflection} data-reflection aria-hidden="true" />
             </div>
 
             {/* Hand-authored cursive "Jabour" neon signature (fluid single stroke + flourish underline, no stray dots) */}
