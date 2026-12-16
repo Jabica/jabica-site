@@ -67,6 +67,7 @@ export function WorkSplit() {
             <em>ON</em> WORK
           </h2>
           <p>Service Desk Analyst at Henry Schein Brazil / Dental Speed Graph. Support, infrastructure, corporate projects and automation grounded in daily operations.</p>
+          <p>Decide, document, test a small round, then widen.</p>
           <a href="#builds" data-magnetic>EXPLORE BUILDS <InlineArrow /></a>
         </div>
       </article>
@@ -77,8 +78,7 @@ export function WorkSplit() {
           <h2>
             <em>OFF</em> WORK
           </h2>
-          <p>Skiing and time away from the keyboard. <span className={styles.todo}>TODO: Gabriel to add other off-work interests.</span></p>
-          {/* TODO [Gabriel]: Add genuine off-work interests beyond skiing and time away. */}
+          <p>Skiing and time away from the keyboard.</p>
           <a href="#story" data-magnetic>
             READ THE STORY <InlineArrow />
           </a>

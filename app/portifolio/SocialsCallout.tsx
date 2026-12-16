@@ -39,7 +39,7 @@ export function SocialsCallout() {
         *
       </p>
       <h2 id="socials-title">{"WHAT'S UP ON SOCIALS"}</h2>
-      <p className={styles.socialIntro}>For professional contact, use email or WhatsApp. LinkedIn is available for history and connections.</p>
+      <p className={styles.socialIntro}>Email first, then the résumé. LinkedIn is there for history. WhatsApp works too.</p>
       <ul className={styles.socialList}>
         {socialLinks.map((item) => (
           <li key={item.label}>

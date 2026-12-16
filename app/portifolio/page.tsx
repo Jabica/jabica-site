@@ -11,6 +11,7 @@ import { ensureGsap } from "./motion";
 import { GJMonogram } from "./GJMonogram";
 import { IntroOverlay } from "./IntroOverlay";
 import { InlineArrow } from "./InlineArrow";
+import { decodeHeroImage, everydaySrc, skiSrc } from "./heroAssets";
 
 // Magnetic hover on buttons and CTA links: translates toward cursor within ~10px with spring back
 // Disabled under prefers-reduced-motion and on (pointer: coarse)
@@ -64,6 +65,70 @@ function useMagneticButtons() {
   }, []);
 }
 
+function useHeroBoot() {
+  const [assetScore, setAssetScore] = useState(8);
+  const [portraitReady, setPortraitReady] = useState(false);
+  const [canPlay, setCanPlay] = useState(false);
+  const mountedAt = useRef(0);
+
+  const onPortraitReadyChange = useCallback((ready: boolean) => {
+    setPortraitReady(ready);
+  }, []);
+
+  useEffect(() => {
+    mountedAt.current = performance.now();
+    let alive = true;
+    let fonts = 0;
+    let everyday = 0;
+    let ski = 0;
+
+    const publish = () => {
+      if (!alive) return;
+      const next = Math.round(8 + fonts * 16 + everyday * 34 + ski * 34);
+      setAssetScore((score) => Math.max(score, next));
+    };
+
+    const fontsReady: Promise<void> = document.fonts?.ready.then(() => undefined) ?? Promise.resolve();
+    const track = (work: Promise<void>, apply: () => void) =>
+      work.then(() => {
+        apply();
+        publish();
+      });
+
+    void Promise.all([
+      track(fontsReady, () => { fonts = 1; }),
+      track(decodeHeroImage(everydaySrc), () => { everyday = 1; }),
+      track(decodeHeroImage(skiSrc), () => { ski = 1; }),
+    ]);
+
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (portraitReady) return;
+    const crawl = window.setInterval(() => {
+      setAssetScore((score) => (score >= 90 ? score : score + 1));
+    }, 180);
+    return () => window.clearInterval(crawl);
+  }, [portraitReady]);
+
+  useEffect(() => {
+    if (!portraitReady || canPlay) return;
+    const elapsed = mountedAt.current ? performance.now() - mountedAt.current : 0;
+    const wait = Math.max(700, 900 - elapsed);
+    const timer = window.setTimeout(() => setCanPlay(true), wait);
+    return () => window.clearTimeout(timer);
+  }, [portraitReady, canPlay]);
+
+  return {
+    progress: portraitReady ? 100 : Math.min(92, assetScore),
+    canPlay,
+    onPortraitReadyChange,
+  };
+}
+
 export default function PortifolioPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -73,6 +138,7 @@ export default function PortifolioPage() {
   const scrolledRef = useRef(false);
   const [introActive, setIntroActive] = useState(true);
   const completeIntro = useCallback(() => setIntroActive(false), []);
+  const { progress, canPlay, onPortraitReadyChange } = useHeroBoot();
   const pendingScroll = useRef<string | null | undefined>(undefined);
   const menuWasOpen = useRef(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -260,7 +326,7 @@ export default function PortifolioPage() {
 
   return (
     <main className={styles.page}>
-      {introActive && <IntroOverlay onComplete={completeIntro} />}
+      {introActive && <IntroOverlay canPlay={canPlay} progress={progress} onComplete={completeIntro} />}
       <header ref={headerRef} className={`${styles.nav} ${scrolled ? styles.navScrolled : ""} ${navOnSnow ? styles.navOnSnow : ""}`}>
         <Link href="/" className={styles.brand} aria-label="Gabriel Jabour home">
           GABRIEL<br />JABOUR
@@ -282,9 +348,9 @@ export default function PortifolioPage() {
           </button>
         </div>
       </header>
-      <GJMonogram key={markReplay} className={`${styles.navMonogram} ${scrolled ? styles.navMonogramScrolled : ""}`} enterDelay={2300} replayToken={markReplay} />
+      <GJMonogram key={markReplay} className={`${styles.navMonogram} ${scrolled ? styles.navMonogramScrolled : ""}`} enterDelay={1620} replayToken={markReplay} active={canPlay || !introActive} />
 
-      <PinnedScrollSequence locked={locked} onToggleLock={toggleLock} introDone={!introActive}>
+      <PinnedScrollSequence locked={locked} onToggleLock={toggleLock} introDone={!introActive} onPortraitReadyChange={onPortraitReadyChange}>
         <MovingContours tone="lightTransition" />
       </PinnedScrollSequence>
 

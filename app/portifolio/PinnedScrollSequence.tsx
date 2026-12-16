@@ -14,6 +14,7 @@ interface PinnedScrollSequenceProps {
   locked?: boolean;
   onToggleLock?: () => void;
   introDone?: boolean;
+  onPortraitReadyChange?: (ready: boolean) => void;
 }
 
 export function PinnedScrollSequence({
@@ -21,6 +22,7 @@ export function PinnedScrollSequence({
   locked = false,
   onToggleLock,
   introDone = true,
+  onPortraitReadyChange,
 }: PinnedScrollSequenceProps) {
   const containerRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -516,7 +518,9 @@ export function PinnedScrollSequence({
             </div>
             <div className={styles.infoCardContent}>
               <div className={styles.infoCardName}>GABRIEL JABOUR</div>
-              <div className={styles.infoCardRole}>IT & DEV</div>
+              <div className={styles.infoCardRole}>SERVICE DESK · AUTOMATION</div>
+              <div className={styles.infoCardPlace}>FLORIANÓPOLIS · PT / EN</div>
+              <a className={styles.infoCardResume} href="/resume">RÉSUMÉ</a>
             </div>
             <div className={styles.infoCardTrack} aria-hidden="true">
               <div className={styles.infoCardProgress} />
@@ -604,7 +608,7 @@ export function PinnedScrollSequence({
 
               {/* Centered portrait: head + shoulders, contain-style, bottom-anchored, never cropped to face */}
               <div ref={photoRef} className={styles.photoInner}>
-                <PortraitReveal locked={locked} washRef={washStampsRef} />
+                <PortraitReveal locked={locked} washRef={washStampsRef} onReadyChange={onPortraitReadyChange} />
               </div>
             </div>
 

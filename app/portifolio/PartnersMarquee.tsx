@@ -3,7 +3,7 @@
 import styles from "./below.module.css";
 
 // Dental Speed logo awaits permission.
-const logos = ["HENRY SCHEIN", "OKTA", "FORTICLIENT EMS", "PROOFPOINT DLP", "NEXT.JS", "ACTIVE DIRECTORY", "POWERSHELL", "DOCKER", "TYPESCRIPT", "CLOUDFLARE", "SENTINELONE", "CISCO MERAKI", "CONFLUENCE", "PYTHON", "OBSIDIAN"];
+const logos = ["HENRY SCHEIN", "MOVIDESK", "INTUNE", "SHAREPOINT", "AWS QUICK", "OKTA", "FORTICLIENT EMS", "PROOFPOINT DLP", "NEXT.JS", "ACTIVE DIRECTORY", "POWERSHELL", "DOCKER", "TYPESCRIPT", "CLOUDFLARE", "SENTINELONE", "CISCO MERAKI", "CONFLUENCE", "PYTHON", "OBSIDIAN"];
 
 function LogoSet({ hidden }: { hidden?: boolean }) {
   return (
