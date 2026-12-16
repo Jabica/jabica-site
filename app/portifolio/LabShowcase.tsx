@@ -56,10 +56,10 @@ export function LabShowcase() {
       <article className={styles.poster} data-reveal>
         <p className={styles.kicker}>Featured case</p>
         <p>
-          <span>Coming soon</span>
-          <strong>CASE STUDY TO BE CONFIRMED</strong>
+          <span>Homologation · 2026</span>
+          <strong>OCR PRIVACY INCIDENTS</strong>
         </p>
-        <p>A featured case will appear here once Gabriel selects one to share.</p>
+        <p>An OCR agent for privacy-incident documents. A step is authorized only after a small test round is checked. It is not in production.</p>
       </article>
     </section>
   );

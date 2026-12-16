@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { GJMonogram, GJ_PATHS } from "./GJMonogram";
 import { ensureGsap } from "./motion";
 import styles from "./IntroOverlay.module.css";
@@ -9,27 +9,55 @@ let activeIntro: HTMLDivElement | null = null;
 let introComplete = false;
 const waitingIntros = new Set<() => void>();
 
-export function IntroOverlay({ onComplete }: { onComplete: () => void }) {
+export function IntroOverlay({
+  canPlay,
+  progress,
+  onComplete,
+}: {
+  canPlay: boolean;
+  progress: number;
+  onComplete: () => void;
+}) {
   const startedRef = useRef(false);
   const overlayRef = useRef<HTMLDivElement>(null);
+  const loaderRef = useRef<HTMLDivElement>(null);
   const markRef = useRef<HTMLDivElement>(null);
   const maskSvgRef = useRef<SVGSVGElement>(null);
   const maskGeometryRef = useRef<SVGGElement>(null);
   const cutoutRef = useRef<SVGGElement>(null);
   const maskId = useId();
+  const progressRef = useRef(progress);
+  progressRef.current = canPlay ? 100 : progress;
+  const shownRef = useRef(0);
+  const [shown, setShown] = useState(0);
+
+  useEffect(() => {
+    let frame = 0;
+    const tick = () => {
+      const target = progressRef.current;
+      const delta = target - shownRef.current;
+      shownRef.current = Math.abs(delta) < 0.35 ? target : shownRef.current + delta * 0.14;
+      const next = Math.round(shownRef.current);
+      setShown((current) => (current === next ? current : next));
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     const overlay = overlayRef.current;
     if (!overlay || startedRef.current) return;
-    startedRef.current = true;
 
     if (introComplete) {
+      startedRef.current = true;
       overlay.style.display = "none";
       onComplete();
       return () => { startedRef.current = false; };
     }
 
     if (activeIntro) {
+      startedRef.current = true;
       overlay.style.display = "none";
       waitingIntros.add(onComplete);
       return () => {
@@ -38,7 +66,10 @@ export function IntroOverlay({ onComplete }: { onComplete: () => void }) {
       };
     }
 
+    if (!canPlay) return;
+
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      startedRef.current = true;
       introComplete = true;
       overlay.style.display = "none";
       onComplete();
@@ -49,12 +80,12 @@ export function IntroOverlay({ onComplete }: { onComplete: () => void }) {
     const maskSvg = maskSvgRef.current;
     const maskGeometry = maskGeometryRef.current;
     const cutout = cutoutRef.current;
-    if (!mark || !maskSvg || !maskGeometry || !cutout) return;
+    const monogram = markRef.current?.querySelector<HTMLElement>("[data-gj-monogram]");
+    if (!mark || !maskSvg || !maskGeometry || !cutout || !monogram) return;
+    startedRef.current = true;
 
     const { gsap } = ensureGsap();
     let timeline: ReturnType<typeof gsap.timeline> | null = null;
-    const monogram = mark.querySelector<HTMLElement>("[data-gj-monogram]");
-    if (!monogram) return;
     activeIntro = overlay;
     const paths = mark.querySelectorAll<SVGPathElement>("[data-gj-path]");
     const layoutMask = () => {
@@ -75,6 +106,7 @@ export function IntroOverlay({ onComplete }: { onComplete: () => void }) {
       gsap.set(maskSvg, { autoAlpha: 0 });
       gsap.set(mark, { autoAlpha: 0 });
 
+      const loader = loaderRef.current;
       timeline = gsap.timeline({ onComplete: () => {
         overlay.style.display = "none";
         introComplete = true;
@@ -83,14 +115,15 @@ export function IntroOverlay({ onComplete }: { onComplete: () => void }) {
         waitingIntros.forEach((complete) => complete());
         waitingIntros.clear();
       } });
+      if (loader) timeline.to(loader, { autoAlpha: 0, duration: 0.28, ease: "power2.out" }, 0);
       timeline
-        .set(mark, { autoAlpha: 1 }, 1)
-        .to(paths, { strokeDashoffset: 0, duration: 0.76, ease: "power3.out" }, 1)
-        .to(paths, { fillOpacity: 1, duration: 0.18 }, 1.58)
-        .set(maskSvg, { autoAlpha: 1 }, 1.76)
-        .set(overlay, { backgroundColor: "transparent" }, 1.76)
-        .set(mark, { autoAlpha: 0 }, 1.76)
-        .fromTo(cutout, { scale: 1, svgOrigin: `${focalX} ${focalY}` }, { scale: 100, duration: 0.88, ease: "expo.in" }, 1.76);
+        .set(mark, { autoAlpha: 1 }, 0.32)
+        .to(paths, { strokeDashoffset: 0, duration: 0.76, ease: "power3.out" }, 0.32)
+        .to(paths, { fillOpacity: 1, duration: 0.18 }, 0.9)
+        .set(maskSvg, { autoAlpha: 1 }, 1.08)
+        .set(overlay, { backgroundColor: "transparent" }, 1.08)
+        .set(mark, { autoAlpha: 0 }, 1.08)
+        .fromTo(cutout, { scale: 1, svgOrigin: `${focalX} ${focalY}` }, { scale: 100, duration: 0.88, ease: "expo.in" }, 1.08);
     }, overlay);
 
     return () => {
@@ -100,10 +133,12 @@ export function IntroOverlay({ onComplete }: { onComplete: () => void }) {
       if (activeIntro === overlay) activeIntro = null;
       startedRef.current = false;
     };
-  }, [onComplete]);
+  }, [canPlay, onComplete]);
+
+  const count = shown >= 100 ? "100" : String(shown).padStart(2, "0");
 
   return (
-    <div ref={overlayRef} className={styles.overlay} aria-hidden="true">
+    <div ref={overlayRef} className={styles.overlay} aria-hidden={canPlay ? true : undefined} aria-busy={!canPlay}>
       <svg ref={maskSvgRef} className={styles.maskSurface} xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
         <defs>
           <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
@@ -117,6 +152,21 @@ export function IntroOverlay({ onComplete }: { onComplete: () => void }) {
         </defs>
         <rect width="100%" height="100%" fill="#eef3f7" mask={`url(#${maskId})`} />
       </svg>
+      <div
+        ref={loaderRef}
+        className={styles.loader}
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.min(100, shown)}
+        aria-label="Loading page"
+      >
+        <span className={styles.percent}>{count}</span>
+        <span className={styles.label}>Loading</span>
+        <span className={styles.track} aria-hidden="true">
+          <span className={styles.bar} style={{ width: `${Math.min(100, shown)}%` }} />
+        </span>
+      </div>
       <div ref={markRef} className={styles.mark}>
         <GJMonogram tone="navy" intro />
       </div>

@@ -1,0 +1,93 @@
+.page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+  color: #02305e;
+  background: #eef3f7;
+  font-family: var(--font-display), Arial, Helvetica, sans-serif;
+}
+
+.back {
+  margin: 0 0 28px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.back a,
+.header a {
+  color: #014174;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: clamp(40px, 6vw, 64px);
+  letter-spacing: -0.06em;
+  line-height: 0.9;
+}
+
+.header p,
+.page section p {
+  margin: 12px 0 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.page section {
+  margin-top: 36px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(2, 48, 94, 0.18);
+}
+
+.page h2 {
+  margin: 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.page ul {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page li {
+  margin-top: 16px;
+}
+
+.page li strong {
+  display: block;
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+
+.page li span {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: #3a7ba6;
+}
+
+.printNote {
+  margin-top: 40px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: #3a7ba6;
+}
+
+@media print {
+  .back,
+  .printNote {
+    display: none;
+  }
+
+  .page {
+    padding: 0;
+    background: #fff;
+  }
+}

@@ -4,11 +4,10 @@ import { useEffect, useRef, type MutableRefObject } from "react";
 import Image from "next/image";
 import styles from "./portifolio.module.css";
 import type { MeteorStamp } from "./HeroMeteors";
+import { everydaySrc, skiSrc } from "./heroAssets";
 
 // v7: uncut ski (blob-only mask). Everyday is full size, bottom-anchored, centred.
 // skiScale is ~5% under the old 1.15 so the head stays a little larger than the face.
-const everydaySrc = "/images/hero/everyday.png?v=v7d";
-const skiSrc = "/images/hero/ski.png?v=v7d";
 const everydayDrawScale = 1.0;
 const skiScale = 1.09;
 // Shift ski left so the red-jacket shoulder meets the suit; y=0 keeps the beanie over the hair.
@@ -297,14 +296,18 @@ const createMetaballs = (): Metaball[] => [
 export function PortraitReveal({
   locked,
   washRef,
+  onReadyChange,
 }: {
   locked: boolean;
   washRef: MutableRefObject<MeteorStamp[]>;
+  onReadyChange?: (ready: boolean) => void;
 }) {
   const figureRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fallbackRef = useRef<HTMLImageElement>(null);
   const lockedRef = useRef(locked);
+  const onReadyChangeRef = useRef(onReadyChange);
+  onReadyChangeRef.current = onReadyChange;
 
   useEffect(() => {
     lockedRef.current = locked;
@@ -316,12 +319,38 @@ export function PortraitReveal({
     const fallback = fallbackRef.current;
     if (!figure || !canvas) return;
 
+    let signaled = false;
+    const signalReady = () => {
+      if (signaled) return;
+      signaled = true;
+      onReadyChangeRef.current?.(true);
+    };
+    const detachFallback = () => {
+      fallback?.removeEventListener("load", signalReady);
+      fallback?.removeEventListener("error", signalReady);
+    };
+    const releaseReady = () => {
+      detachFallback();
+      if (!signaled) return;
+      signaled = false;
+      onReadyChangeRef.current?.(false);
+    };
+    const useStillPortrait = () => {
+      if (fallback) fallback.style.opacity = "1";
+      canvas.style.display = "none";
+      if (fallback && !fallback.complete) {
+        fallback.addEventListener("load", signalReady, { once: true });
+        fallback.addEventListener("error", signalReady, { once: true });
+        return;
+      }
+      signalReady();
+    };
+
     // Respect prefers-reduced-motion: leave plain base image visible
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reducedMotion) {
-      if (fallback) fallback.style.opacity = "1";
-      canvas.style.display = "none";
-      return;
+      useStillPortrait();
+      return releaseReady;
     }
 
     const gl =
@@ -329,23 +358,21 @@ export function PortraitReveal({
       (canvas.getContext("experimental-webgl", { alpha: true, antialias: true, premultipliedAlpha: true }) as WebGLRenderingContext | null);
 
     if (!gl) {
-      // WebGL unsupported: keep fallback image visible
-      if (fallback) fallback.style.opacity = "1";
-      canvas.style.display = "none";
-      return;
+      useStillPortrait();
+      return releaseReady;
     }
 
     const vertShader = createShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER_SOURCE);
     const fragShader = createShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SOURCE);
     if (!vertShader || !fragShader) {
-      if (fallback) fallback.style.opacity = "1";
-      return;
+      useStillPortrait();
+      return releaseReady;
     }
 
     const program = createProgram(gl, vertShader, fragShader);
     if (!program) {
-      if (fallback) fallback.style.opacity = "1";
-      return;
+      useStillPortrait();
+      return releaseReady;
     }
 
     gl.useProgram(program);
@@ -402,18 +429,30 @@ export function PortraitReveal({
     imgEveryday.crossOrigin = "anonymous";
     imgSki.crossOrigin = "anonymous";
 
+    let paintWatch: number | null = null;
+    const armPaintWatch = () => {
+      if (paintWatch !== null || signaled || !everydayReady || !skiReady) return;
+      paintWatch = window.setTimeout(() => {
+        if (!signaled) useStillPortrait();
+      }, 1500);
+    };
+
     imgEveryday.onload = () => {
       if (!gl.isContextLost()) {
         texEveryday = createTexture(gl, imgEveryday);
         everydayReady = true;
+        armPaintWatch();
       }
     };
     imgSki.onload = () => {
       if (!gl.isContextLost()) {
         texSki = createTexture(gl, imgSki);
         skiReady = true;
+        armPaintWatch();
       }
     };
+    imgEveryday.onerror = () => useStillPortrait();
+    imgSki.onerror = () => useStillPortrait();
 
     imgEveryday.src = everydaySrc;
     imgSki.src = skiSrc;
@@ -686,6 +725,7 @@ export function PortraitReveal({
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
+      signalReady();
 
       // Keep RAF loop running while visible
       if (isVisible) {
@@ -769,6 +809,12 @@ export function PortraitReveal({
     window.addEventListener("pointercancel", onPointerLeave);
 
     return () => {
+      if (paintWatch !== null) window.clearTimeout(paintWatch);
+      imgEveryday.onload = null;
+      imgEveryday.onerror = null;
+      imgSki.onload = null;
+      imgSki.onerror = null;
+      releaseReady();
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       if (rafId) cancelAnimationFrame(rafId);

@@ -15,6 +15,7 @@ const pages = [
   { label: "Builds", href: "#builds" },
   { label: "Lab", href: "#lab" },
   { label: "Contact", href: "#contact" },
+  { label: "Résumé", href: "/resume" },
 ];
 
 export function SiteFooter() {

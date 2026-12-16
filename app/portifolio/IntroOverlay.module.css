@@ -17,12 +17,55 @@
 
 .mark {
   position: relative;
+  grid-area: 1 / 1;
   visibility: hidden;
   color: #02305e;
   font-size: clamp(72px, 15vw, 180px);
   transform-origin: center;
 }
 
+.loader {
+  position: relative;
+  z-index: 2;
+  grid-area: 1 / 1;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  color: #02305e;
+  user-select: none;
+}
+
+.percent {
+  font-family: var(--font-display), Arial, Helvetica, sans-serif;
+  font-size: clamp(64px, 16vw, 104px);
+  font-weight: 500;
+  letter-spacing: -0.07em;
+  line-height: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+
+.label {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.track {
+  width: min(168px, 42vw);
+  height: 1px;
+  margin-top: 4px;
+  background: rgba(2, 48, 94, 0.18);
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #02305e;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .overlay { display: none; }
+  .bar { transition: none; }
 }

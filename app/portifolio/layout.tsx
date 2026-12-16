@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { everydaySrc, skiSrc } from "./heroAssets";
 
 export const metadata: Metadata = {
   title: "Gabriel Jabour — In Motion",
@@ -10,5 +11,11 @@ export const metadata: Metadata = {
 };
 
 export default function PortifolioLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return children;
+  return (
+    <>
+      <link rel="preload" as="image" href={everydaySrc} fetchPriority="high" />
+      <link rel="preload" as="image" href={skiSrc} fetchPriority="high" />
+      {children}
+    </>
+  );
 }
