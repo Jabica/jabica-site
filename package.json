@@ -38,7 +38,7 @@
     "tailwindcss": "4.3.4",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vinext": "1.4.4",
-    "vite": "^8.3.6",
+    "vite": "^8.4.4",
     "wrangler": "^4.151.1"
   },
   "overrides": {
