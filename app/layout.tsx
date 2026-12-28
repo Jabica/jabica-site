@@ -6,12 +6,14 @@ const display = localFont({
   src: "./fonts/space-grotesk-latin.woff2",
   variable: "--font-display",
   weight: "300 700",
+  preload: false,
 });
 
 const mono = localFont({
   src: "./fonts/jetbrains-mono-latin.woff2",
   variable: "--font-mono",
   weight: "100 800",
+  preload: false,
 });
 
 export const metadata: Metadata = {

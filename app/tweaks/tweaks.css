@@ -12,6 +12,7 @@ html[data-surface="tweaks"] body {
   animation: none;
   background: #000000;
   color: #f8fafc;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
 .tweaks {

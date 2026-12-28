@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteFontClassName } from "../siteFonts";
 import { everydaySrc, skiSrc } from "./heroAssets";
 
 export const metadata: Metadata = {
@@ -12,10 +13,10 @@ export const metadata: Metadata = {
 
 export default function PortifolioLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <>
+    <div className={siteFontClassName}>
       <link rel="preload" as="image" href={everydaySrc} fetchPriority="high" />
       <link rel="preload" as="image" href={skiSrc} fetchPriority="high" />
       {children}
-    </>
+    </div>
   );
 }
