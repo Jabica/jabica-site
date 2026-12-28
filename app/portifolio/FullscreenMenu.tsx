@@ -6,6 +6,7 @@ import styles from "./below.module.css";
 import { ensureGsap } from "./motion";
 import { externalLinkProps, socialLinks } from "./siteLinks";
 import { GJMonogram } from "./GJMonogram";
+import { everydaySrc, skiSrc } from "./heroAssets";
 
 const links = [
   { label: "HOME", index: "01", target: null },
@@ -103,14 +104,15 @@ export function FullscreenMenu({ open, onClose, onNavigate }: FullscreenMenuProp
       <div className={styles.menuPhotos} aria-hidden="true">
         <div className={styles.menuPhoto} data-menu-photo>
           <Image
-            src="/images/hero/everyday.png"
+            src={everydaySrc}
             alt=""
             fill
             sizes="22vw"
+            loading="lazy"
           />
         </div>
         <div className={styles.menuPhoto} data-menu-photo>
-          <Image src="/images/hero/ski.png" alt="" fill sizes="22vw" />
+          <Image src={skiSrc} alt="" fill sizes="22vw" loading="lazy" />
         </div>
         <div className={`${styles.swatch} ${styles.swatchNavy}`} data-menu-photo>
           <GJMonogram tone="ice" active={open} />

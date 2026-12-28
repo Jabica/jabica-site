@@ -60,7 +60,7 @@
 .storyText p { margin:0 0 20px; }
 .storyText a { display:inline-flex; gap:20px; margin-top:22px; padding:14px 16px; border:1px solid var(--accent-lit); color:var(--snow); font-size:12px; font-weight:800; letter-spacing:.06em; transition:background .25s,color .25s; will-change:transform; }
 .storyText a:hover { background:var(--jacket); color:var(--snow); }
-.storyPhoto { position:relative; z-index:1; width:min(350px,38vw); height:310px; margin:90px auto 0; background:var(--sky-raised) url('/images/hero/ski.png') center 15%/120% auto no-repeat; border:10px solid var(--snow); transform:rotate(-4deg); }
+.storyPhoto { position:relative; z-index:1; width:min(350px,38vw); height:310px; margin:90px auto 0; background:var(--sky-raised) url('/images/hero/ski.webp') center 15%/120% auto no-repeat; border:10px solid var(--snow); transform:rotate(-4deg); }
 .closing { min-height:70svh; padding:9vw 5vw; background:var(--jacket); color:var(--snow); display:flex; flex-direction:column; justify-content:center; align-items:flex-start; }
 .closing .sectionLabel { color:var(--snow); }
 .closing p { margin:40px 0 0; font-size:clamp(20px,3vw,44px); }
