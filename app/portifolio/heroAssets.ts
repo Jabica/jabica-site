@@ -1,5 +1,5 @@
-export const everydaySrc = "/images/hero/everyday.png?v=v7d";
-export const skiSrc = "/images/hero/ski.png?v=v7d";
+export const everydaySrc = "/images/hero/everyday.webp";
+export const skiSrc = "/images/hero/ski.webp";
 
 export function decodeHeroImage(src: string): Promise<void> {
   return new Promise((resolve) => {
