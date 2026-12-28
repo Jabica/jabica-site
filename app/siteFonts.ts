@@ -1,15 +1,15 @@
 import localFont from "next/font/local";
 
-export const display = localFont({
+const display = localFont({
   src: "./fonts/space-grotesk-latin.woff2",
   variable: "--font-display",
   weight: "300 700",
 });
 
-export const mono = localFont({
+const mono = localFont({
   src: "./fonts/jetbrains-mono-latin.woff2",
   variable: "--font-mono",
   weight: "100 800",
 });
 
-export const siteFontClassName = `${display.variable} ${mono.variable}`;
+export const siteFontClassName = `${display.variable} ${mono.variable} ${display.className}`;
