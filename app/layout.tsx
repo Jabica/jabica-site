@@ -1,18 +1,5 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
 import "./globals.css";
-
-const display = localFont({
-  src: "./fonts/space-grotesk-latin.woff2",
-  variable: "--font-display",
-  weight: "300 700",
-});
-
-const mono = localFont({
-  src: "./fonts/jetbrains-mono-latin.woff2",
-  variable: "--font-mono",
-  weight: "100 800",
-});
 
 export const metadata: Metadata = {
   title: "Gabriel Jabour — In Motion",
@@ -31,7 +18,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${display.variable} ${mono.variable}`}>{children}</body>
+      <body>{children}</body>
     </html>
   );
 }
