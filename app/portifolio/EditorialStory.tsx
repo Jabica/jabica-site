@@ -5,6 +5,7 @@ import Image from "next/image";
 import styles from "./below.module.css";
 import { LightAtmosphere } from "./LightAtmosphere";
 import { ensureGsap } from "./motion";
+import { everydaySrc, skiSrc } from "./heroAssets";
 
 export function EditorialStory() {
   const rootRef = useRef<HTMLElement>(null);
@@ -71,10 +72,11 @@ export function EditorialStory() {
           <div className={styles.shotFrame} data-shot>
             <div className={styles.parallax} data-parallax data-shift="-28">
               <Image
-                src="/images/hero/everyday.png"
+                src={everydaySrc}
                 alt="Gabriel Jabour, everyday portrait"
                 fill
                 sizes="(max-width: 760px) 90vw, 28vw"
+                loading="lazy"
                 className={styles.shotImg}
               />
             </div>
@@ -93,10 +95,11 @@ export function EditorialStory() {
           <div className={styles.shotFrame} data-shot>
             <div className={styles.parallax} data-parallax data-shift="-46">
               <Image
-                src="/images/hero/ski.png"
+                src={skiSrc}
                 alt="Gabriel Jabour in a red ski jacket and goggles"
                 fill
                 sizes="(max-width: 760px) 90vw, 28vw"
+                loading="lazy"
                 className={styles.shotImg}
               />
             </div>
