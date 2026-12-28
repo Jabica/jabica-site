@@ -22,14 +22,14 @@ export function MessageStatement() {
           scrollTrigger: {
             trigger: pin,
             start: "top top",
-            end: "+=130%",
+            end: "+=155%",
             pin: true,
-            scrub: 0.7,
+            scrub: 0.85,
           },
         }).fromTo(
           lines,
-          { autoAlpha: 0.2, y: 42 },
-          { autoAlpha: 1, y: 0, ease: "none", stagger: 0.18 },
+          { autoAlpha: 0.18, y: 38, rotationX: -48, transformPerspective: 900, transformOrigin: "50% 100%" },
+          { autoAlpha: 1, y: 0, rotationX: 0, ease: "power2.out", stagger: 0.2 },
         );
       });
     }, pin);

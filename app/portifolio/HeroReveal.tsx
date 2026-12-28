@@ -296,10 +296,12 @@ const createMetaballs = (): Metaball[] => [
 export function PortraitReveal({
   locked,
   washRef,
+  revealStrength,
   onReadyChange,
 }: {
   locked: boolean;
   washRef: MutableRefObject<MeteorStamp[]>;
+  revealStrength: MutableRefObject<number>;
   onReadyChange?: (ready: boolean) => void;
 }) {
   const figureRef = useRef<HTMLDivElement>(null);
@@ -307,11 +309,10 @@ export function PortraitReveal({
   const fallbackRef = useRef<HTMLImageElement>(null);
   const lockedRef = useRef(locked);
   const onReadyChangeRef = useRef(onReadyChange);
-  onReadyChangeRef.current = onReadyChange;
-
   useEffect(() => {
+    onReadyChangeRef.current = onReadyChange;
     lockedRef.current = locked;
-  }, [locked]);
+  }, [locked, onReadyChange]);
 
   useEffect(() => {
     const figure = figureRef.current;
@@ -335,7 +336,7 @@ export function PortraitReveal({
       signaled = false;
       onReadyChangeRef.current?.(false);
     };
-    const useStillPortrait = () => {
+    const showStillPortrait = () => {
       if (fallback) fallback.style.opacity = "1";
       canvas.style.display = "none";
       if (fallback && !fallback.complete) {
@@ -349,7 +350,7 @@ export function PortraitReveal({
     // Respect prefers-reduced-motion: leave plain base image visible
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reducedMotion) {
-      useStillPortrait();
+      showStillPortrait();
       return releaseReady;
     }
 
@@ -358,20 +359,20 @@ export function PortraitReveal({
       (canvas.getContext("experimental-webgl", { alpha: true, antialias: true, premultipliedAlpha: true }) as WebGLRenderingContext | null);
 
     if (!gl) {
-      useStillPortrait();
+      showStillPortrait();
       return releaseReady;
     }
 
     const vertShader = createShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER_SOURCE);
     const fragShader = createShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SOURCE);
     if (!vertShader || !fragShader) {
-      useStillPortrait();
+      showStillPortrait();
       return releaseReady;
     }
 
     const program = createProgram(gl, vertShader, fragShader);
     if (!program) {
-      useStillPortrait();
+      showStillPortrait();
       return releaseReady;
     }
 
@@ -433,7 +434,7 @@ export function PortraitReveal({
     const armPaintWatch = () => {
       if (paintWatch !== null || signaled || !everydayReady || !skiReady) return;
       paintWatch = window.setTimeout(() => {
-        if (!signaled) useStillPortrait();
+        if (!signaled) showStillPortrait();
       }, 1500);
     };
 
@@ -451,8 +452,8 @@ export function PortraitReveal({
         armPaintWatch();
       }
     };
-    imgEveryday.onerror = () => useStillPortrait();
-    imgSki.onerror = () => useStillPortrait();
+    imgEveryday.onerror = () => showStillPortrait();
+    imgSki.onerror = () => showStillPortrait();
 
     imgEveryday.src = everydaySrc;
     imgSki.src = skiSrc;
@@ -512,11 +513,6 @@ export function PortraitReveal({
       if (!isVisible || !width || !height || !everydayReady || !skiReady) {
         if (isVisible) rafId = requestAnimationFrame(render);
         return;
-      }
-
-      // Hide fallback once WebGL is ready and rendering
-      if (fallback && fallback.style.opacity !== "0") {
-        fallback.style.opacity = "0";
       }
 
       const dt = Math.min(0.033, Math.max(0.008, lastFrameTime > 0 ? (now - lastFrameTime) / 1000 : 0.016));
@@ -682,7 +678,7 @@ export function PortraitReveal({
       gl.uniform2f(uResolutionLoc, canvas.width, canvas.height);
       gl.uniform1f(uAspectLoc, canvasAspect);
       gl.uniform2f(uCoverScaleLoc, scaleX, scaleY);
-      gl.uniform1f(uFadeLoc, currentFade);
+      gl.uniform1f(uFadeLoc, currentFade * revealStrength.current);
       gl.uniform1f(uTimeLoc, now * 0.001);
       gl.uniform1f(uSkiScaleLoc, skiScale);
       gl.uniform2f(uSkiOffsetLoc, skiAlign.x, skiAlign.y);
@@ -709,14 +705,14 @@ export function PortraitReveal({
       washData.fill(0);
       let washActive = 0;
       const stamps = washRef.current;
-      if (stamps.length > 0) {
+      if (stamps.length > 0 && revealStrength.current > 0) {
         const rect = figure.getBoundingClientRect();
         const h = Math.max(1, rect.height);
         for (let i = 0; i < Math.min(12, stamps.length); i++) {
           const stamp = stamps[i];
           if (stamp.a <= 0.05) continue;
           washActive = 1;
-          washData.set([(stamp.x - rect.left) / h, (stamp.y - rect.top) / h, stamp.r / h, stamp.a], i * 4);
+          washData.set([(stamp.x - rect.left) / h, (stamp.y - rect.top) / h, stamp.r / h, stamp.a * revealStrength.current], i * 4);
         }
       }
       gl.uniform4fv(uWashLoc, washData);
@@ -725,6 +721,14 @@ export function PortraitReveal({
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
+      // The paint timeout may have shown the still while the hero was offscreen.
+      // Switch both layers together only after a successful frame.
+      if (gl.isContextLost()) {
+        showStillPortrait();
+        return;
+      }
+      if (canvas.style.display === "none") canvas.style.removeProperty("display");
+      if (fallback && fallback.style.opacity !== "0") fallback.style.opacity = "0";
       signalReady();
 
       // Keep RAF loop running while visible
@@ -834,7 +838,7 @@ export function PortraitReveal({
       if (fragShader) gl.deleteShader(fragShader);
       if (program) gl.deleteProgram(program);
     };
-  }, [washRef]);
+  }, [washRef, revealStrength]);
 
   return (
     <div className={styles.figure} ref={figureRef}>

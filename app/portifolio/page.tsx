@@ -129,6 +129,12 @@ function useHeroBoot() {
   };
 }
 
+function scrollToSection(target: string | null) {
+  const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "auto";
+  if (target === null) window.scrollTo({ top: 0, behavior });
+  else document.getElementById(target)?.scrollIntoView({ behavior });
+}
+
 export default function PortifolioPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -302,11 +308,7 @@ export default function PortifolioPage() {
         menuWasOpen.current = false;
       }
       if (!shouldScroll || target === undefined) return;
-      if (target === null) {
-        window.scrollTo({ top: 0, behavior: "auto" });
-        return;
-      }
-      document.getElementById(target)?.scrollIntoView({ behavior: "auto" });
+      scrollToSection(target);
     });
     return () => cancelAnimationFrame(id);
   }, [menuOpen, locked, introActive]);
@@ -319,6 +321,12 @@ export default function PortifolioPage() {
   };
 
   const navigateTo = (id: string | null) => {
+    if (!menuOpen && !locked && !introActive) {
+      // Refresh pinned section heights before measuring a jump across them.
+      ensureGsap().ScrollTrigger.refresh();
+      scrollToSection(id);
+      return;
+    }
     pendingScroll.current = id;
     setLocked(false);
     setMenuOpen(false);
